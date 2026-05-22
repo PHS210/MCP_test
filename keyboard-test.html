@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>키보드 입력 테스트</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f5f5f5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 32px;
+      padding: 24px;
+    }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 600;
+      color: #222;
+      letter-spacing: -0.3px;
+    }
+
+    /* 입력 표시 영역 */
+    .display-area {
+      background: #fff;
+      border: 1.5px solid #e0e0e0;
+      border-radius: 12px;
+      padding: 16px 24px;
+      min-width: 640px;
+      min-height: 60px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .display-label {
+      font-size: 12px;
+      color: #999;
+      white-space: nowrap;
+      font-weight: 500;
+    }
+
+    .display-text {
+      font-size: 18px;
+      color: #222;
+      flex: 1;
+      letter-spacing: 1px;
+      min-height: 24px;
+      word-break: break-all;
+    }
+
+    .clear-btn {
+      background: none;
+      border: 1.5px solid #e0e0e0;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
+      color: #999;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .clear-btn:hover {
+      border-color: #bbb;
+      color: #555;
+    }
+
+    /* 키보드 컨테이너 */
+    .keyboard {
+      background: #fff;
+      border: 1.5px solid #e0e0e0;
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+    }
+
+    .key-row {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+    }
+
+    /* 기본 키 */
+    .key {
+      background: #fff;
+      border: 1.5px solid #ddd;
+      border-radius: 7px;
+      width: 44px;
+      height: 44px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.08s, border-color 0.08s, transform 0.08s, box-shadow 0.08s;
+      font-size: 12px;
+      color: #333;
+      font-weight: 500;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      position: relative;
+      line-height: 1.2;
+    }
+
+    .key:hover {
+      background: #f8f8f8;
+      border-color: #bbb;
+    }
+
+    .key:active,
+    .key.pressed {
+      background: #f0f0f0;
+      border-color: #999;
+      transform: translateY(1px);
+      box-shadow: 0 0 2px rgba(0,0,0,0.1);
+    }
+
+    .key.active {
+      background: #222;
+      border-color: #222;
+      color: #fff;
+      transform: translateY(1px);
+      box-shadow: 0 0 8px rgba(0,0,0,0.2);
+    }
+
+    /* 키 크기 변형 */
+    .key-wide   { width: 64px; }
+    .key-wider  { width: 80px; }
+    .key-widest { width: 96px; }
+    .key-tab    { width: 68px; }
+    .key-caps   { width: 76px; }
+    .key-enter  { width: 88px; }
+    .key-lshift { width: 92px; }
+    .key-rshift { width: 108px; }
+    .key-space  { width: 280px; }
+    .key-ctrl   { width: 64px; }
+    .key-alt    { width: 56px; }
+    .key-fn     { width: 48px; }
+
+    /* 상단 레이블 (숫자열 특수문자) */
+    .key-top {
+      font-size: 10px;
+      color: #888;
+      line-height: 1;
+    }
+
+    .key-bottom {
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1;
+    }
+
+    /* 특수키 스타일 */
+    .key-special {
+      font-size: 11px;
+      color: #666;
+      font-weight: 400;
+    }
+
+    /* 기능키 행 */
+    .key-fn-row {
+      gap: 4px;
+    }
+
+    .key-fn-key {
+      width: 40px;
+      height: 36px;
+      font-size: 10px;
+      color: #888;
+    }
+
+    .key-esc {
+      width: 44px;
+      height: 36px;
+      font-size: 11px;
+      color: #888;
+    }
+
+    .key-fn-group {
+      margin-left: 8px;
+    }
+
+    /* CapsLock 활성 표시 */
+    .caps-indicator {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #ccc;
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      transition: background 0.15s;
+    }
+
+    .caps-indicator.on {
+      background: #22c55e;
+    }
+
+    /* 입력된 키 표시 */
+    .last-key {
+      font-size: 13px;
+      color: #888;
+      text-align: center;
+    }
+
+    .last-key span {
+      font-weight: 600;
+      color: #222;
+      background: #f0f0f0;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>키보드 입력 테스트</h1>
+
+  <div class="display-area">
+    <span class="display-label">입력</span>
+    <div class="display-text" id="displayText"></div>
+    <button class="clear-btn" onclick="clearText()">지우기</button>
+  </div>
+
+  <div class="last-key" id="lastKey">키를 눌러보세요</div>
+
+  <div class="keyboard" id="keyboard">
+
+    <!-- 기능키 행 -->
+    <div class="key-row key-fn-row">
+      <div class="key key-esc key-special" data-key="Escape" data-label="Esc">Esc</div>
+      <div style="width:20px"></div>
+      <div class="key key-fn-key key-special" data-key="F1"  data-label="F1">F1</div>
+      <div class="key key-fn-key key-special" data-key="F2"  data-label="F2">F2</div>
+      <div class="key key-fn-key key-special" data-key="F3"  data-label="F3">F3</div>
+      <div class="key key-fn-key key-special" data-key="F4"  data-label="F4">F4</div>
+      <div style="width:8px"></div>
+      <div class="key key-fn-key key-special" data-key="F5"  data-label="F5">F5</div>
+      <div class="key key-fn-key key-special" data-key="F6"  data-label="F6">F6</div>
+      <div class="key key-fn-key key-special" data-key="F7"  data-label="F7">F7</div>
+      <div class="key key-fn-key key-special" data-key="F8"  data-label="F8">F8</div>
+      <div style="width:8px"></div>
+      <div class="key key-fn-key key-special" data-key="F9"  data-label="F9">F9</div>
+      <div class="key key-fn-key key-special" data-key="F10" data-label="F10">F10</div>
+      <div class="key key-fn-key key-special" data-key="F11" data-label="F11">F11</div>
+      <div class="key key-fn-key key-special" data-key="F12" data-label="F12">F12</div>
+    </div>
+
+    <!-- 숫자 행 -->
+    <div class="key-row">
+      <div class="key" data-key="`" data-label="`"><span class="key-top">~</span><span class="key-bottom">`</span></div>
+      <div class="key" data-key="1" data-label="1"><span class="key-top">!</span><span class="key-bottom">1</span></div>
+      <div class="key" data-key="2" data-label="2"><span class="key-top">@</span><span class="key-bottom">2</span></div>
+      <div class="key" data-key="3" data-label="3"><span class="key-top">#</span><span class="key-bottom">3</span></div>
+      <div class="key" data-key="4" data-label="4"><span class="key-top">$</span><span class="key-bottom">4</span></div>
+      <div class="key" data-key="5" data-label="5"><span class="key-top">%</span><span class="key-bottom">5</span></div>
+      <div class="key" data-key="6" data-label="6"><span class="key-top">^</span><span class="key-bottom">6</span></div>
+      <div class="key" data-key="7" data-label="7"><span class="key-top">&amp;</span><span class="key-bottom">7</span></div>
+      <div class="key" data-key="8" data-label="8"><span class="key-top">*</span><span class="key-bottom">8</span></div>
+      <div class="key" data-key="9" data-label="9"><span class="key-top">(</span><span class="key-bottom">9</span></div>
+      <div class="key" data-key="0" data-label="0"><span class="key-top">)</span><span class="key-bottom">0</span></div>
+      <div class="key" data-key="-" data-label="-"><span class="key-top">_</span><span class="key-bottom">-</span></div>
+      <div class="key" data-key="=" data-label="="><span class="key-top">+</span><span class="key-bottom">=</span></div>
+      <div class="key key-wider key-special" data-key="Backspace" data-label="⌫">← Delete</div>
+    </div>
+
+    <!-- Tab 행 -->
+    <div class="key-row">
+      <div class="key key-tab key-special" data-key="Tab" data-label="Tab">Tab</div>
+      <div class="key" data-key="q" data-label="Q">Q</div>
+      <div class="key" data-key="w" data-label="W">W</div>
+      <div class="key" data-key="e" data-label="E">E</div>
+      <div class="key" data-key="r" data-label="R">R</div>
+      <div class="key" data-key="t" data-label="T">T</div>
+      <div class="key" data-key="y" data-label="Y">Y</div>
+      <div class="key" data-key="u" data-label="U">U</div>
+      <div class="key" data-key="i" data-label="I">I</div>
+      <div class="key" data-key="o" data-label="O">O</div>
+      <div class="key" data-key="p" data-label="P">P</div>
+      <div class="key" data-key="[" data-label="["><span class="key-top">{</span><span class="key-bottom">[</span></div>
+      <div class="key" data-key="]" data-label="]"><span class="key-top">}</span><span class="key-bottom">]</span></div>
+      <div class="key key-wide key-special" data-key="\\" data-label="\\"><span class="key-top">|</span><span class="key-bottom">\</span></div>
+    </div>
+
+    <!-- Caps 행 -->
+    <div class="key-row">
+      <div class="key key-caps key-special" data-key="CapsLock" data-label="CapsLock" id="capsKey">
+        CapsLock
+        <div class="caps-indicator" id="capsIndicator"></div>
+      </div>
+      <div class="key" data-key="a" data-label="A">A</div>
+      <div class="key" data-key="s" data-label="S">S</div>
+      <div class="key" data-key="d" data-label="D">D</div>
+      <div class="key" data-key="f" data-label="F">F</div>
+      <div class="key" data-key="g" data-label="G">G</div>
+      <div class="key" data-key="h" data-label="H">H</div>
+      <div class="key" data-key="j" data-label="J">J</div>
+      <div class="key" data-key="k" data-label="K">K</div>
+      <div class="key" data-key="l" data-label="L">L</div>
+      <div class="key" data-key=";" data-label=";"><span class="key-top">:</span><span class="key-bottom">;</span></div>
+      <div class="key" data-key="'" data-label="'"><span class="key-top">"</span><span class="key-bottom">'</span></div>
+      <div class="key key-enter key-special" data-key="Enter" data-label="Enter">Enter ↵</div>
+    </div>
+
+    <!-- Shift 행 -->
+    <div class="key-row">
+      <div class="key key-lshift key-special" data-key="ShiftLeft" data-label="Shift">⇧ Shift</div>
+      <div class="key" data-key="z" data-label="Z">Z</div>
+      <div class="key" data-key="x" data-label="X">X</div>
+      <div class="key" data-key="c" data-label="C">C</div>
+      <div class="key" data-key="v" data-label="V">V</div>
+      <div class="key" data-key="b" data-label="B">B</div>
+      <div class="key" data-key="n" data-label="N">N</div>
+      <div class="key" data-key="m" data-label="M">M</div>
+      <div class="key" data-key="," data-label=","><span class="key-top">&lt;</span><span class="key-bottom">,</span></div>
+      <div class="key" data-key="." data-label="."><span class="key-top">&gt;</span><span class="key-bottom">.</span></div>
+      <div class="key" data-key="/" data-label="/"><span class="key-top">?</span><span class="key-bottom">/</span></div>
+      <div class="key key-rshift key-special" data-key="ShiftRight" data-label="Shift">Shift ⇧</div>
+    </div>
+
+    <!-- 하단 행 -->
+    <div class="key-row">
+      <div class="key key-ctrl key-special" data-key="ControlLeft" data-label="Ctrl">Ctrl</div>
+      <div class="key key-fn key-special" data-key="Meta" data-label="Win">⊞</div>
+      <div class="key key-alt key-special" data-key="AltLeft" data-label="Alt">Alt</div>
+      <div class="key key-space" data-key=" " data-label="Space"></div>
+      <div class="key key-alt key-special" data-key="AltRight" data-label="Alt">Alt</div>
+      <div class="key key-fn key-special" data-key="ContextMenu" data-label="Menu">☰</div>
+      <div class="key key-ctrl key-special" data-key="ControlRight" data-label="Ctrl">Ctrl</div>
+    </div>
+
+  </div>
+
+  <script>
+    let capsLock = false;
+    let displayText = '';
+    const activeTimers = {};
+
+    // code → key element 맵
+    const codeMap = {
+      'Backquote': '`', 'Digit1': '1', 'Digit2': '2', 'Digit3': '3',
+      'Digit4': '4', 'Digit5': '5', 'Digit6': '6', 'Digit7': '7',
+      'Digit8': '8', 'Digit9': '9', 'Digit0': '0', 'Minus': '-',
+      'Equal': '=', 'Backspace': 'Backspace', 'Tab': 'Tab',
+      'KeyQ': 'q', 'KeyW': 'w', 'KeyE': 'e', 'KeyR': 'r', 'KeyT': 't',
+      'KeyY': 'y', 'KeyU': 'u', 'KeyI': 'i', 'KeyO': 'o', 'KeyP': 'p',
+      'BracketLeft': '[', 'BracketRight': ']', 'Backslash': '\\',
+      'CapsLock': 'CapsLock',
+      'KeyA': 'a', 'KeyS': 's', 'KeyD': 'd', 'KeyF': 'f', 'KeyG': 'g',
+      'KeyH': 'h', 'KeyJ': 'j', 'KeyK': 'k', 'KeyL': 'l',
+      'Semicolon': ';', 'Quote': "'", 'Enter': 'Enter',
+      'ShiftLeft': 'ShiftLeft', 'ShiftRight': 'ShiftRight',
+      'KeyZ': 'z', 'KeyX': 'x', 'KeyC': 'c', 'KeyV': 'v', 'KeyB': 'b',
+      'KeyN': 'n', 'KeyM': 'm', 'Comma': ',', 'Period': '.', 'Slash': '/',
+      'ControlLeft': 'ControlLeft', 'MetaLeft': 'Meta', 'AltLeft': 'AltLeft',
+      'Space': ' ', 'AltRight': 'AltRight', 'ContextMenu': 'ContextMenu',
+      'ControlRight': 'ControlRight', 'Escape': 'Escape',
+      'F1':'F1','F2':'F2','F3':'F3','F4':'F4','F5':'F5','F6':'F6',
+      'F7':'F7','F8':'F8','F9':'F9','F10':'F10','F11':'F11','F12':'F12',
+    };
+
+    function getKeyEl(dataKey) {
+      return document.querySelector(`.key[data-key="${CSS.escape(dataKey)}"]`);
+    }
+
+    function activateKey(dataKey, duration = 150) {
+      const el = getKeyEl(dataKey);
+      if (!el) return;
+      el.classList.add('active');
+      clearTimeout(activeTimers[dataKey]);
+      activeTimers[dataKey] = setTimeout(() => el.classList.remove('active'), duration);
+    }
+
+    function updateLastKey(label) {
+      document.getElementById('lastKey').innerHTML = `마지막 입력: <span>${label}</span>`;
+    }
+
+    function clearText() {
+      displayText = '';
+      document.getElementById('displayText').textContent = '';
+    }
+
+    // 키보드 실제 입력 감지
+    document.addEventListener('keydown', (e) => {
+      e.preventDefault();
+
+      const mappedKey = codeMap[e.code];
+      if (!mappedKey) return;
+
+      activateKey(mappedKey);
+
+      if (mappedKey === 'CapsLock') {
+        capsLock = !capsLock;
+        document.getElementById('capsIndicator').classList.toggle('on', capsLock);
+        updateLastKey('CapsLock');
+        return;
+      }
+
+      const label = document.querySelector(`.key[data-key="${CSS.escape(mappedKey)}"]`)?.dataset.label || mappedKey;
+      updateLastKey(label);
+
+      // 텍스트 출력 로직
+      if (mappedKey === 'Backspace') {
+        displayText = displayText.slice(0, -1);
+      } else if (mappedKey === 'Enter') {
+        displayText += '\n';
+      } else if (mappedKey === 'Tab') {
+        displayText += '    ';
+      } else if (mappedKey === 'ShiftLeft' || mappedKey === 'ShiftRight' ||
+                 mappedKey === 'ControlLeft' || mappedKey === 'ControlRight' ||
+                 mappedKey === 'AltLeft' || mappedKey === 'AltRight' ||
+                 mappedKey === 'Meta' || mappedKey === 'ContextMenu' || mappedKey === 'Escape') {
+        // 출력 없음
+      } else if (mappedKey.startsWith('F')) {
+        // 함수키 출력 없음
+      } else {
+        let char = mappedKey;
+        if (mappedKey.length === 1) {
+          const shifted = e.shiftKey;
+          const upper = shifted ? !capsLock : capsLock;
+          if (/[a-z]/.test(mappedKey)) {
+            char = upper ? mappedKey.toUpperCase() : mappedKey;
+          } else if (shifted) {
+            const shiftMap = {
+              '`':'~','1':'!','2':'@','3':'#','4':'$','5':'%','6':'^',
+              '7':'&','8':'*','9':'(','0':')','-':'_','=':'+',
+              '[':'{',']':'}','\\':'|',';':':','\'':'"',',':'<','.':'>','/':'?'
+            };
+            char = shiftMap[mappedKey] || mappedKey;
+          }
+        }
+        displayText += char;
+      }
+
+      document.getElementById('displayText').textContent = displayText;
+    });
+
+    // 클릭 입력
+    document.querySelectorAll('.key').forEach(key => {
+      key.addEventListener('mousedown', () => {
+        const dataKey = key.dataset.key;
+        const label = key.dataset.label || dataKey;
+
+        key.classList.add('active');
+        setTimeout(() => key.classList.remove('active'), 150);
+
+        if (dataKey === 'CapsLock') {
+          capsLock = !capsLock;
+          document.getElementById('capsIndicator').classList.toggle('on', capsLock);
+          updateLastKey('CapsLock');
+          return;
+        }
+
+        updateLastKey(label);
+
+        if (dataKey === 'Backspace') {
+          displayText = displayText.slice(0, -1);
+        } else if (dataKey === 'Enter') {
+          displayText += '\n';
+        } else if (dataKey === 'Tab') {
+          displayText += '    ';
+        } else if (['ShiftLeft','ShiftRight','ControlLeft','ControlRight',
+                    'AltLeft','AltRight','Meta','ContextMenu','Escape'].includes(dataKey)) {
+          // 출력 없음
+        } else if (dataKey.startsWith('F') && dataKey.length <= 3) {
+          // 함수키
+        } else {
+          let char = dataKey;
+          if (dataKey.length === 1) {
+            if (/[a-z]/.test(dataKey)) {
+              char = capsLock ? dataKey.toUpperCase() : dataKey;
+            }
+          }
+          displayText += char;
+        }
+
+        document.getElementById('displayText').textContent = displayText;
+      });
+    });
+  </script>
+</body>
+</html>
